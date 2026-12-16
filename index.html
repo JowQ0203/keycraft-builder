@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KEYCRAFT.TH | ร้านรับประกอบคีย์บอร์ด Custom Mechanical Keyboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: {
+                            950: '#09090b',
+                            900: '#121216',
+                            850: '#18181f',
+                            800: '#20202a',
+                            700: '#2e2e3d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #121216; }
+        ::-webkit-scrollbar-thumb { background: #2e2e3d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
+
+        .keycap-btn {
+            transition: transform 0.06s ease, box-shadow 0.06s ease;
+            user-select: none;
+        }
+        .keycap-btn:active, .keycap-active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.6) !important;
+        }
+    </style>
+</head>
+<body class="bg-dark-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-40 bg-dark-950/90 backdrop-blur-md border-b border-zinc-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-500 flex items-center justify-center font-mono font-bold text-white">
+                    KC
+                </div>
+                <div>
+                    <span class="font-mono font-bold text-lg tracking-wider text-white">KEYCRAFT<span class="text-violet-400">.TH</span></span>
+                    <p class="text-[11px] text-zinc-400 -mt-1 hidden sm:block">Custom Keyboard Builder + Shopee Bridge</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-xs sm:text-sm text-zinc-200 transition">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-status" class="hidden sm:inline">เสียงกด: เปิด</span>
+                </button>
+                <button onclick="resetBuild()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm text-zinc-400 hover:text-white hover:bg-dark-800 transition">
+                    รีเซ็ต
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- Left 8 Cols -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- Interactive Preview -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-semibold text-white">พรีวิวคีย์บอร์ด & ทดลองเสียง</h2>
+                            <p class="text-xs text-zinc-400">คลิกปุ่มบนหน้าจอ หรือพิมพ์บนคีย์บอร์ดจริงเพื่อฟังเสียง</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="preview-badge-layout" class="px-2.5 py-1 rounded-md bg-dark-800 border border-zinc-700 text-xs font-mono text-violet-300">75% Layout</span>
+                            <span id="preview-badge-switch" class="px-2.5 py-1 rounded-md bg-dark-800 border border-zinc-700 text-xs font-mono text-amber-300">Linear</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full overflow-x-auto flex justify-center items-center py-5 bg-dark-950/70 rounded-xl border border-zinc-800/80">
+                        <div id="kb-case" class="p-3 sm:p-4 rounded-2xl transition-all duration-300 shadow-2xl border-2">
+                            <div class="flex justify-between items-center mb-2 px-1 text-[9px] font-mono uppercase text-white/70">
+                                <span id="case-material-label">CNC ALUMINUM</span>
+                                <span>KEYCRAFT.TH</span>
+                            </div>
+                            <div id="kb-keys-container"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
+                        <p class="text-xs text-zinc-400">เปิด/ปิด <strong class="text-zinc-200">Lube & Film</strong> หรือ <strong class="text-zinc-200">โฟมซับเสียง</strong> เพื่อดูผลต่อโทนเสียง</p>
+                        <button onclick="playTypingDemo()" class="px-3.5 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/40 text-violet-300 text-xs font-medium transition">
+                            ▶ ทดสอบเสียงพิมพ์รัว
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Step 1: Layout -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-3">1. ขนาด Layout</h3>
+                    <div id="options-layout" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </section>
+
+                <!-- Step 2: Case -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-3">2. วัสดุและสีเคส</h3>
+                    <div id="options-case" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4"></div>
+                    <div class="pt-3 border-t border-zinc-800/80">
+                        <p class="text-xs text-zinc-300 mb-2.5">สีเคส: <span id="selected-case-color-name" class="text-violet-400 font-semibold"></span></p>
+                        <div id="options-case-color" class="flex flex-wrap gap-3"></div>
+                    </div>
+                </section>
+
+                <!-- Step 3: Switch -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-3">3. สวิตช์ (ราคาคิดตามจำนวนปุ่มของ Layout)</h3>
+                    <div id="options-switch" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </section>
+
+                <!-- Step 4: Mods -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-3">4. บริการปรับจูนและม็อด (เลือกได้หลายอย่าง)</h3>
+                    <div id="options-mods" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                </section>
+
+                <!-- Step 5: Keycaps -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-3">5. คีย์แคปและธีมสี</h3>
+                    <div id="options-keycap-mat" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4"></div>
+                    <div class="pt-3 border-t border-zinc-800/80">
+                        <p class="text-xs text-zinc-300 mb-2.5">ธีมสี: <span id="selected-keycap-theme-name" class="text-violet-400 font-semibold"></span></p>
+                        <div id="options-keycap-theme" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                    </div>
+                </section>
+
+                <!-- Step 6: Cable -->
+                <section class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-3">6. สายเชื่อมต่อ</h3>
+                    <div id="options-cable" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </section>
+
+            </div>
+
+            <!-- Right 4 Cols: Summary -->
+            <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+                <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                        <h2 class="text-lg font-bold text-white">สรุปสเปค & ราคา</h2>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">ตัวกลาง Shopee</span>
+                    </div>
+
+                    <div id="summary-list" class="py-4 space-y-3 text-sm border-b border-zinc-800"></div>
+
+                    <div class="pt-4 pb-5 flex items-baseline justify-between">
+                        <span class="text-sm text-zinc-400">ยอดรวมประเมิน</span>
+                        <div class="text-right">
+                            <span id="total-price" class="text-2xl sm:text-3xl font-mono font-bold text-violet-400">฿0</span>
+                            <span class="text-xs text-zinc-400 block">บาท (THB)</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button onclick="openShopeeModal()" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+                            <span>ไปสั่งซื้อผ่าน Shopee</span>
+                        </button>
+                        <button onclick="copySpecToClipboard()" class="w-full py-2.5 px-4 rounded-xl bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-zinc-300 text-xs font-medium transition">
+                            คัดลอกรายการสเปคทั้งหมด
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- Shopee Links Modal -->
+    <div id="shopee-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-dark-900 border border-zinc-700 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-5 border-b border-zinc-800 flex items-center justify-between sticky top-0 bg-dark-900">
+                <div>
+                    <h3 class="text-lg font-bold text-white">ลิงก์สินค้าสำหรับสั่งซื้อบน Shopee</h3>
+                    <p class="text-xs text-zinc-400">คัดลอกสเปคไว้ให้แล้ว กดเปิดลิงก์แต่ละรายการไปกดสั่งซื้อได้เลย</p>
+                </div>
+                <button onclick="closeShopeeModal()" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-dark-800">✕</button>
+            </div>
+            <div id="shopee-links-list" class="p-5 space-y-3"></div>
+            <div class="p-4 border-t border-zinc-800 flex justify-between items-center bg-dark-950/60">
+                <span class="text-xs text-zinc-400">ยอดรวม: <strong id="modal-total" class="text-violet-400 font-mono">฿0</strong></span>
+                <button onclick="copySpecToClipboard()" class="px-4 py-2 rounded-lg bg-dark-800 hover:bg-dark-700 text-xs text-white border border-zinc-700">คัดลอกสเปคอีกครั้ง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-sm w-full px-4 sm:px-0">
+        <div class="bg-dark-850 border border-violet-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">✓</span>
+            <div class="text-xs sm:text-sm">
+                <p id="toast-title" class="font-semibold">สำเร็จ</p>
+                <p id="toast-msg" class="text-zinc-300 text-xs"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. ลิงก์ CSV ของ Google Sheets (ใส่ให้เรียบร้อยแล้ว)
+        // ==========================================
+        const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRbGFTJZDCkm2yIYH6BBFFdY4hkSJnyBlaj8wIJ_gk481e7KEi4I1fZX63_AsmYzosTV-4BxySz5BpJ/pub?gid=0&single=true&output=csv";
+
+        // ==========================================
+        // 2. ข้อมูลสำรองในเครื่อง (ใช้เมื่อโหลด Google Sheets ไม่ได้)
+        // ==========================================
+        const DEFAULT_CSV_DATA = `category,id,name,price,shopee_url,note
+layout,60,60% Layout (61 ปุ่ม),1800,https://shopee.co.th/,กะทัดรัด พกพาง่าย เน้นพิมพ์และเล่นเกม
+layout,65,65% Layout (68 ปุ่ม),2100,https://shopee.co.th/,มีปุ่มลูกศรแยกชัดเจน ใช้งานสะดวก
+layout,75,75% Layout (82 ปุ่ม),2500,https://shopee.co.th/,มีปุ่ม F-Row และปุ่มลูกศรครบในทรงกระชับ
+layout,tkl,TKL / 80% (87 ปุ่ม),2900,https://shopee.co.th/,ครบทุกปุ่มมาตรฐาน ยกเว้น Numpad
+case,plastic,พลาสติก ABS / Polycarbonate,700,https://shopee.co.th/,น้ำหนักเบา เสียงโปร่ง คุ้มค่า
+case,alu,อะลูมิเนียม CNC,1600,https://shopee.co.th/,แน่น หนัก เสียงทุ้มลึก งานเนี๊ยบ
+case,acrylic,อะคริลิคซ้อนชั้น (Acrylic),0,https://shopee.co.th/,โปร่งแสงสวย เสียง Clacky ใสๆ
+switch,milky-yellow,Gateron Milky Yellow Pro,9,https://shopee.co.th/,Linear • 50g • ยอดฮิตเสียงทุ้มนุ่ม
+switch,oil-king,Gateron Oil King,19,https://shopee.co.th/,Linear • 55g • ลื่นพิเศษ เสียง Thocky แน่นลึก
+switch,holy-panda,Invyr Holy Panda,24,https://shopee.co.th/,Tactile • 67g • แรงต้านชัด กดมันมือ
+switch,box-white,Kailh Box White V2,13,https://shopee.co.th/,Clicky • 45g • เสียงคลิกคมชัด
+mod,lube,บริการ Lube & Film สวิตช์,650,https://shopee.co.th/,ลดเสียงขูด ช่วยให้เสียงทุ้มแน่นขึ้น
+mod,stab,Tune Stabilizer ปุ่มยาว,350,https://shopee.co.th/,ลดเสียงเหล็กกระทบในปุ่มยาว
+mod,foam,ชุดโฟมซับเสียง Case + Plate Foam,300,https://shopee.co.th/,ลดเสียงก้องในเคส
+keycap,pbt,PBT Double-Shot,1190,https://shopee.co.th/,ทนทาน ไม่มันเงาง่าย ผิวสัมผัสสากกำลังดี
+keycap,abs,ABS Double-Shot,1490,https://shopee.co.th/,สีสันสดใส เสียงกดใสคมชัด
+keycap,artisan,PBT + ปุ่ม ESC เรซิ่นแฮนด์เมด,1790,https://shopee.co.th/,เพิ่มปุ่ม ESC เรซิ่นจุดเด่นประจำบอร์ด
+cable,none,สายถักมาตรฐาน (Straight),0,https://shopee.co.th/,เรียบง่าย ใช้งานทนทาน
+cable,coiled-aviator,สายถัก Aviator Connector,690,https://shopee.co.th/,หัวต่อโลหะ แข็งแรง สวยงาม`;
+
+        const CASE_COLORS = [
+            { id: 'obsidian', name: 'Obsidian Black', hex: '#18181b', border: '#3f3f46' },
+            { id: 'silver', name: 'Anodized Silver', hex: '#cbd5e1', border: '#94a3b8' },
+            { id: 'navy', name: 'Deep Midnight Blue', hex: '#1e3a8a', border: '#3b82f6' },
+            { id: 'lilac', name: 'Pastel Lilac', hex: '#c084fc', border: '#e9d5ff' }
+        ];
+
+        const KEYCAP_THEMES = [
+            { id: 'cyber-violet', name: 'Cyber Violet', alphaBg: '#27272a', alphaText: '#f4f4f5', alphaBorder: '#18181b', modBg: '#18181b', modText: '#a78bfa', modBorder: '#09090b', accentBg: '#7c3aed', accentText: '#ffffff', accentBorder: '#5b21b6' },
+            { id: 'botanical', name: 'Matcha Botanical', alphaBg: '#f1f5f9', alphaText: '#1e293b', alphaBorder: '#cbd5e1', modBg: '#334155', modText: '#86efac', modBorder: '#1e293b', accentBg: '#16a34a', accentText: '#ffffff', accentBorder: '#15803d' },
+            { id: 'olivia', name: 'Rose & Charcoal', alphaBg: '#fafafa', alphaText: '#27272a', alphaBorder: '#d4d4d8', modBg: '#27272a', modText: '#fda4af', modBorder: '#18181b', accentBg: '#f43f5e', accentText: '#ffffff', accentBorder: '#be123c' },
+            { id: 'retro-9009', name: 'Retro 9009', alphaBg: '#e7e5e4', alphaText: '#292524', alphaBorder: '#a8a29e', modBg: '#a8a29e', modText: '#1c1917', modBorder: '#78716c', accentBg: '#ea580c', accentText: '#ffffff', accentBorder: '#9a3412' }
+        ];
+
+        let CATALOG = { layouts: [], cases: [], switches: [], mods: [], keycaps: [], cables: [] };
+
+        let state = {
+            layoutId: '75',
+            caseId: 'alu',
+            caseColorId: 'obsidian',
+            switchId: 'milky-yellow',
+            modIds: ['lube'],
+            keycapId: 'pbt',
+            keycapThemeId: 'cyber-violet',
+            cableId: 'none',
+            soundEnabled: true
+        };
+
+        function parseCSV(csvText) {
+            const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length < 2) return [];
+            const headers = lines[0].split(',').map(h => h.trim());
+            return lines.slice(1).map(line => {
+                const cols = line.split(',').map(c => c.trim());
+                const row = {};
+                headers.forEach((h, i) => row[h] = cols[i] ?? '');
+                row.price = Number(row.price) || 0;
+                if (row.category === 'layout') {
+                    const match = row.name.match(/(\d+)\s*ปุ่ม/);
+                    row.keys = match ? Number(match[1]) : 82;
+                }
+                if (row.category === 'switch') {
+                    const parts = row.note.split('•').map(s => s.trim());
+                    row.type = parts[0] || 'Linear';
+                    row.force = parts[1] || '50g';
+                }
+                return row;
+            });
+        }
+
+        function buildCatalogFromRows(rows) {
+            CATALOG = {
+                layouts: rows.filter(r => r.category === 'layout'),
+                cases: rows.filter(r => r.category === 'case'),
+                switches: rows.filter(r => r.category === 'switch'),
+                mods: rows.filter(r => r.category === 'mod'),
+                keycaps: rows.filter(r => r.category === 'keycap'),
+                cables: rows.filter(r => r.category === 'cable')
+            };
+        }
+
+        async function initCatalog() {
+            let csv = DEFAULT_CSV_DATA;
+            if (GOOGLE_SHEET_CSV_URL) {
+                try {
+                    const res = await fetch(GOOGLE_SHEET_CSV_URL);
+                    if (res.ok) {
+                        const fetchedText = await res.text();
+                        if (fetchedText.includes('category')) csv = fetchedText;
+                    }
+                } catch (e) {
+                    console.warn('ใช้ข้อมูลสำรองในเครื่องแทน:', e);
+                }
+            }
+            buildCatalogFromRows(parseCSV(csv));
+            renderAll();
+        }
+
+        // ==========================================
+        // 3. WEB AUDIO SOUND
+        // ==========================================
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playSwitchSound(isSpace = false) {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                const now = ctx.currentTime;
+                const sw = CATALOG.switches.find(s => s.id === state.switchId) || CATALOG.switches[0] || { type: 'Linear' };
+                const hasLube = state.modIds.includes('lube');
+                const hasFoam = state.modIds.includes('foam');
+
+                let freq = sw.type === 'Clicky' ? 420 : (sw.type === 'Tactile' ? 280 : 210);
+                if (hasFoam) freq *= 0.78;
+                if (hasLube) freq *= 0.9;
+                if (isSpace) freq *= 0.68;
+
+                const dur = sw.type === 'Clicky' ? 0.06 : 0.04;
+                const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * (hasLube ? 0.25 : 0.4)));
+                }
+
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = hasFoam ? 'lowpass' : 'bandpass';
+                filter.frequency.setValueAtTime(freq * 3.5, now);
+
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(isSpace ? 0.32 : 0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                src.start(now);
+            } catch (e) {}
+        }
+
+        function playTypingDemo() {
+            const text = "keycraft sound test";
+            text.split('').forEach((ch, idx) => {
+                setTimeout(() => playSwitchSound(ch === ' '), idx * 85);
+            });
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-status').textContent = state.soundEnabled ? 'เสียงกด: เปิด' : 'เสียงกด: ปิด';
+            if (state.soundEnabled) playSwitchSound(false);
+        }
+
+        // ==========================================
+        // 4. RENDER & CALCULATION
+        // ==========================================
+        const fmt = (n) => '฿' + Number(n || 0).toLocaleString('th-TH');
+
+        function calcSummary() {
+            const layout = CATALOG.layouts.find(x => x.id === state.layoutId) || CATALOG.layouts[0] || { name: '-', keys: 82, price: 0 };
+            const kCase = CATALOG.cases.find(x => x.id === state.caseId) || CATALOG.cases[0] || { name: '-', price: 0 };
+            const sw = CATALOG.switches.find(x => x.id === state.switchId) || CATALOG.switches[0] || { name: '-', price: 0, keys: layout.keys };
+            const kc = CATALOG.keycaps.find(x => x.id === state.keycapId) || CATALOG.keycaps[0] || { name: '-', price: 0 };
+            const cable = CATALOG.cables.find(x => x.id === state.cableId) || CATALOG.cables[0] || { name: '-', price: 0 };
+
+            const switchTotal = (sw.price || 0) * layout.keys;
+            const selectedMods = state.modIds.map(id => CATALOG.mods.find(m => m.id === id)).filter(Boolean);
+            const modsTotal = selectedMods.reduce((sum, m) => sum + m.price, 0);
+            const total = layout.price + kCase.price + switchTotal + modsTotal + kc.price + cable.price;
+
+            return { layout, kCase, sw, switchTotal, selectedMods, modsTotal, kc, cable, total };
+        }
+
+        function renderAll() {
+            const { layout } = calcSummary();
+
+            // Layouts
+            document.getElementById('options-layout').innerHTML = CATALOG.layouts.map(x => `
+                <button type="button" onclick="setSingle('layoutId','${x.id}')" class="p-4 rounded-xl border text-left transition ${state.layoutId === x.id ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex justify-between"><span class="font-semibold text-sm text-white">${x.name}</span><span class="font-mono text-xs text-violet-300">${fmt(x.price)}</span></div>
+                    <p class="text-xs text-zinc-400 mt-1">${x.note}</p>
+                </button>
+            `).join('');
+
+            // Cases
+            document.getElementById('options-case').innerHTML = CATALOG.cases.map(x => `
+                <button type="button" onclick="setSingle('caseId','${x.id}')" class="p-4 rounded-xl border text-left transition ${state.caseId === x.id ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex justify-between"><span class="font-semibold text-sm text-white">${x.name}</span><span class="font-mono text-xs text-violet-300">+${fmt(x.price)}</span></div>
+                    <p class="text-xs text-zinc-400 mt-1">${x.note}</p>
+                </button>
+            `).join('');
+
+            // Case Colors
+            const activeColor = CASE_COLORS.find(c => c.id === state.caseColorId) || CASE_COLORS[0];
+            document.getElementById('selected-case-color-name').textContent = activeColor.name;
+            document.getElementById('options-case-color').innerHTML = CASE_COLORS.map(c => `
+                <button type="button" onclick="setSingle('caseColorId','${c.id}')" title="${c.name}" class="w-9 h-9 rounded-full transition ${state.caseColorId === c.id ? 'ring-2 ring-violet-400 scale-105' : 'opacity-80'}" style="background:${c.hex};border:2px solid ${c.border}"></button>
+            `).join('');
+
+            // Switches
+            document.getElementById('options-switch').innerHTML = CATALOG.switches.map(x => `
+                <button type="button" onclick="setSingle('switchId','${x.id}');playSwitchSound(false);" class="p-4 rounded-xl border text-left transition ${state.switchId === x.id ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex justify-between items-start gap-2">
+                        <div><span class="font-semibold text-sm text-white block">${x.name}</span><span class="text-[11px] font-mono text-amber-300">${x.type || ''} • ${x.force || ''}</span></div>
+                        <span class="font-mono text-xs text-violet-300">+${fmt(x.price * layout.keys)}</span>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-1">${x.note} (${fmt(x.price)}/เม็ด)</p>
+                </button>
+            `).join('');
+
+            // Mods
+            document.getElementById('options-mods').innerHTML = CATALOG.mods.map(x => {
+                const on = state.modIds.includes(x.id);
+                return `
+                <button type="button" onclick="toggleMod('${x.id}')" class="p-4 rounded-xl border text-left transition ${on ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex justify-between"><span class="font-semibold text-sm text-white">${on ? '☑ ' : '☐ '}${x.name}</span><span class="font-mono text-xs text-violet-300">+${fmt(x.price)}</span></div>
+                    <p class="text-xs text-zinc-400 mt-1">${x.note}</p>
+                </button>`;
+            }).join('');
+
+            // Keycaps
+            document.getElementById('options-keycap-mat').innerHTML = CATALOG.keycaps.map(x => `
+                <button type="button" onclick="setSingle('keycapId','${x.id}')" class="p-4 rounded-xl border text-left transition ${state.keycapId === x.id ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex justify-between"><span class="font-semibold text-sm text-white">${x.name}</span><span class="font-mono text-xs text-violet-300">+${fmt(x.price)}</span></div>
+                    <p class="text-xs text-zinc-400 mt-1">${x.note}</p>
+                </button>
+            `).join('');
+
+            const activeTheme = KEYCAP_THEMES.find(t => t.id === state.keycapThemeId) || KEYCAP_THEMES[0];
+            document.getElementById('selected-keycap-theme-name').textContent = activeTheme.name;
+            document.getElementById('options-keycap-theme').innerHTML = KEYCAP_THEMES.map(t => `
+                <button type="button" onclick="setSingle('keycapThemeId','${t.id}')" class="p-3 rounded-xl border text-left transition ${state.keycapThemeId === t.id ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex gap-1.5 mb-2">
+                        <span class="w-5 h-5 rounded" style="background:${t.alphaBg};border:1px solid ${t.alphaBorder}"></span>
+                        <span class="w-5 h-5 rounded" style="background:${t.modBg};border:1px solid ${t.modBorder}"></span>
+                        <span class="w-5 h-5 rounded" style="background:${t.accentBg};border:1px solid ${t.accentBorder}"></span>
+                    </div>
+                    <p class="text-xs font-medium text-white truncate">${t.name}</p>
+                </button>
+            `).join('');
+
+            // Cables
+            document.getElementById('options-cable').innerHTML = CATALOG.cables.map(x => `
+                <button type="button" onclick="setSingle('cableId','${x.id}')" class="p-4 rounded-xl border text-left transition ${state.cableId === x.id ? 'bg-violet-600/15 border-violet-500' : 'bg-dark-950/60 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex justify-between"><span class="font-semibold text-sm text-white">${x.name}</span><span class="font-mono text-xs text-violet-300">+${fmt(x.price)}</span></div>
+                    <p class="text-xs text-zinc-400 mt-1">${x.note}</p>
+                </button>
+            `).join('');
+
+            renderPreview();
+            renderSummary();
+        }
+
+        function renderPreview() {
+            const { layout, kCase, sw } = calcSummary();
+            const color = CASE_COLORS.find(c => c.id === state.caseColorId) || CASE_COLORS[0];
+            const theme = KEYCAP_THEMES.find(t => t.id === state.keycapThemeId) || KEYCAP_THEMES[0];
+
+            document.getElementById('preview-badge-layout').textContent = layout.name.split(' ')[0] + ' Layout';
+            document.getElementById('preview-badge-switch').textContent = `${sw.type || 'Switch'} ${sw.force || ''}`;
+            document.getElementById('case-material-label').textContent = `${kCase.name} • ${color.name}`;
+
+            const kbCase = document.getElementById('kb-case');
+            kbCase.style.backgroundColor = color.hex;
+            kbCase.style.borderColor = color.border;
+
+            const rows = [
+                ['ESC','1','2','3','4','5','6','7','8','9','0','-','=','BKSP'],
+                ['TAB','Q','W','E','R','T','Y','U','I','O','P','[',']','\\'],
+                ['CAPS','A','S','D','F','G','H','J','K','L',';',"'","ENTER"],
+                ['SHIFT','Z','X','C','V','B','N','M',',','.','/','SHIFT'],
+                ['CTRL','WIN','ALT','SPACE','ALT','FN','CTRL']
+            ];
+
+            document.getElementById('kb-keys-container').innerHTML = `<div class="space-y-1.5">` + rows.map((row, r) => `
+                <div class="flex gap-1 sm:gap-1.5 justify-center">` + row.map((label, k) => {
+                    const isSpace = label === 'SPACE';
+                    const isWide = ['BKSP','TAB','CAPS','ENTER','SHIFT','CTRL'].includes(label);
+                    const isAccent = (r === 0 && k === 0) || label === 'ENTER';
+                    const bg = isAccent ? theme.accentBg : (isWide || ['WIN','ALT','FN'].includes(label) ? theme.modBg : theme.alphaBg);
+                    const fg = isAccent ? theme.accentText : (isWide || ['WIN','ALT','FN'].includes(label) ? theme.modText : theme.alphaText);
+                    const bd = isAccent ? theme.accentBorder : (isWide || ['WIN','ALT','FN'].includes(label) ? theme.modBorder : theme.alphaBorder);
+                    const w = isSpace ? 'w-32 sm:w-48' : (isWide ? 'w-11 sm:w-14' : 'w-6 sm:w-8');
+                    return `<button type="button" onclick="playSwitchSound(${isSpace})" class="keycap-btn ${w} h-6 sm:h-8 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold flex items-center justify-center" style="background:${bg};color:${fg};border:1px solid ${bd};box-shadow:0 3px 0 ${bd}">${label}</button>`;
+                }).join('') + `</div>
+            `).join('') + `</div>`;
+        }
+
+        function renderSummary() {
+            const { layout, kCase, sw, switchTotal, selectedMods, modsTotal, kc, cable, total } = calcSummary();
+            const rows = [
+                { label: 'Layout', val: layout.name, price: layout.price },
+                { label: 'เคส', val: kCase.name, price: kCase.price },
+                { label: `สวิตช์ (${layout.keys} เม็ด)`, val: sw.name, price: switchTotal },
+                { label: 'บริการ Mod', val: selectedMods.length ? selectedMods.map(m => m.name).join(', ') : '-', price: modsTotal },
+                { label: 'คีย์แคป', val: kc.name, price: kc.price },
+                { label: 'สาย', val: cable.name, price: cable.price }
+            ];
+            document.getElementById('summary-list').innerHTML = rows.map(r => `
+                <div class="flex justify-between gap-2">
+                    <div class="text-xs"><span class="text-zinc-500 block">${r.label}</span><span class="text-zinc-200">${r.val}</span></div>
+                    <span class="font-mono text-xs text-zinc-300 shrink-0">${fmt(r.price)}</span>
+                </div>
+            `).join('');
+            document.getElementById('total-price').textContent = fmt(total);
+        }
+
+        function setSingle(k, v) { state[k] = v; renderAll(); }
+        function toggleMod(id) {
+            state.modIds = state.modIds.includes(id) ? state.modIds.filter(x => x !== id) : [...state.modIds, id];
+            playSwitchSound(false);
+            renderAll();
+        }
+
+        function resetBuild() {
+            state = { layoutId: '75', caseId: 'alu', caseColorId: 'obsidian', switchId: 'milky-yellow', modIds: ['lube'], keycapId: 'pbt', keycapThemeId: 'cyber-violet', cableId: 'none', soundEnabled: state.soundEnabled };
+            renderAll();
+            showToast('รีเซ็ตแล้ว', 'กลับสู่สเปคเริ่มต้น');
+        }
+
+        function buildSpecText() {
+            const { layout, kCase, sw, selectedMods, kc, cable, total } = calcSummary();
+            return [
+                'สเปคคีย์บอร์ด KEYCRAFT.TH',
+                `- Layout: ${layout.name}`,
+                `- เคส: ${kCase.name}`,
+                `- สวิตช์: ${sw.name} (${layout.keys} เม็ด)`,
+                `- Mod: ${selectedMods.length ? selectedMods.map(m => m.name).join(', ') : '-'}`,
+                `- คีย์แคป: ${kc.name}`,
+                `- สาย: ${cable.name}`,
+                `ยอดรวมประเมิน: ${fmt(total)}`
+            ].join('\n');
+        }
+
+        function copySpecToClipboard() {
+            navigator.clipboard.writeText(buildSpecText()).then(() => {
+                showToast('คัดลอกสเปคแล้ว!', 'พร้อมวางส่งให้แอดมินหรือแปะในหมายเหตุ');
+            });
+        }
+
+        function openShopeeModal() {
+            copySpecToClipboard();
+            const { layout, kCase, sw, selectedMods, kc, cable, total } = calcSummary();
+            const items = [
+                { role: 'Layout', item: layout },
+                { role: 'เคส', item: kCase },
+                { role: 'สวิตช์', item: sw },
+                ...selectedMods.map(m => ({ role: 'บริการ Mod', item: m })),
+                { role: 'คีย์แคป', item: kc },
+                { role: 'สาย', item: cable }
+            ];
+
+            document.getElementById('modal-total').textContent = fmt(total);
+            document.getElementById('shopee-links-list').innerHTML = items.map(({ role, item }) => `
+                <div class="p-3.5 rounded-xl bg-dark-950 border border-zinc-800 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] text-zinc-500 block">${role}</span>
+                        <span class="text-sm font-semibold text-white">${item.name}</span>
+                    </div>
+                    <a href="${item.shopee_url || 'https://shopee.co.th/'}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-zinc-950 font-bold text-xs shrink-0">
+                        เปิด Shopee ↗
+                    </a>
+                </div>
+            `).join('');
+
+            const modal = document.getElementById('shopee-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeShopeeModal() {
+            const modal = document.getElementById('shopee-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let toastTimer = null;
+        function showToast(title, msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('translate-y-24', 'opacity-0'), 2800);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            if (e.key === 'Escape') return closeShopeeModal();
+            playSwitchSound(e.code === 'Space');
+        });
+
+        initCatalog();
+    </script>
+</body>
+</html>
