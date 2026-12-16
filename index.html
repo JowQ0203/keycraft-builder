@@ -36,9 +36,35 @@
         ::-webkit-scrollbar-thumb { background: #2e2e3d; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
 
+        /* ระบบคำนวณขนาดปุ่มตามหน่วย u และระยะห่าง gap ให้ตรงกันเป๊ะทุกแถว */
+        :root {
+            --ku: 24px;
+            --kgap: 4px;
+        }
+        @media (min-width: 640px) {
+            :root {
+                --ku: 34px;
+                --kgap: 6px;
+            }
+        }
+
+        .kb-row {
+            display: flex;
+            align-items: center;
+            gap: var(--kgap);
+        }
+
         .keycap-btn {
+            width: calc(var(--u, 1) * var(--ku) + (var(--u, 1) - 1) * var(--kgap));
+            height: var(--ku);
+            flex-shrink: 0;
             transition: transform 0.06s ease, box-shadow 0.06s ease;
             user-select: none;
+        }
+        .keycap-gap {
+            width: calc(var(--u, 1) * var(--ku) + (var(--u, 1) - 1) * var(--kgap));
+            height: var(--ku);
+            flex-shrink: 0;
         }
         .keycap-btn:active, .keycap-active {
             transform: translateY(3px);
@@ -220,12 +246,12 @@
 
     <script>
         // ==========================================
-        // 1. ลิงก์ CSV ของ Google Sheets (ใส่ให้เรียบร้อยแล้ว)
+        // 1. ลิงก์ CSV ของ Google Sheets
         // ==========================================
         const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRbGFTJZDCkm2yIYH6BBFFdY4hkSJnyBlaj8wIJ_gk481e7KEi4I1fZX63_AsmYzosTV-4BxySz5BpJ/pub?gid=0&single=true&output=csv";
 
         // ==========================================
-        // 2. ข้อมูลสำรองในเครื่อง (ใช้เมื่อโหลด Google Sheets ไม่ได้)
+        // 2. ข้อมูลสำรองในเครื่อง
         // ==========================================
         const DEFAULT_CSV_DATA = `category,id,name,price,shopee_url,note
 layout,60,60% Layout (61 ปุ่ม),1800,https://shopee.co.th/,กะทัดรัด พกพาง่าย เน้นพิมพ์และเล่นเกม
@@ -493,6 +519,7 @@ cable,coiled-aviator,สายถัก Aviator Connector,690,https://shopee.co.
             const { layout, kCase, sw } = calcSummary();
             const color = CASE_COLORS.find(c => c.id === state.caseColorId) || CASE_COLORS[0];
             const theme = KEYCAP_THEMES.find(t => t.id === state.keycapThemeId) || KEYCAP_THEMES[0];
+            const lid = String(state.layoutId || '75').toLowerCase();
 
             document.getElementById('preview-badge-layout').textContent = layout.name.split(' ')[0] + ' Layout';
             document.getElementById('preview-badge-switch').textContent = `${sw.type || 'Switch'} ${sw.force || ''}`;
@@ -502,26 +529,97 @@ cable,coiled-aviator,สายถัก Aviator Connector,690,https://shopee.co.
             kbCase.style.backgroundColor = color.hex;
             kbCase.style.borderColor = color.border;
 
-            const rows = [
-                ['ESC','1','2','3','4','5','6','7','8','9','0','-','=','BKSP'],
-                ['TAB','Q','W','E','R','T','Y','U','I','O','P','[',']','\\'],
-                ['CAPS','A','S','D','F','G','H','J','K','L',';',"'","ENTER"],
-                ['SHIFT','Z','X','C','V','B','N','M',',','.','/','SHIFT'],
-                ['CTRL','WIN','ALT','SPACE','ALT','FN','CTRL']
-            ];
+            const makeKey = (label, u = 1, forceMod = false) => {
+                if (label === 'GAP') {
+                    return `<div class="keycap-gap" style="--u:${u}"></div>`;
+                }
+                const isSpace = label === 'SPACE';
+                const isAccent = label === 'ESC' || label === 'ENTER';
+                const isFKey = /^F\d+$/.test(label);
+                const isMod = forceMod || isFKey || [
+                    'BKSP','TAB','CAPS','ENTER','SHIFT','CTRL','WIN','ALT','FN',
+                    'DEL','HOME','END','PGUP','PGDN','INS','PRTSC','SCRLK','PAUSE',
+                    '↑','↓','←','→'
+                ].includes(label);
 
-            document.getElementById('kb-keys-container').innerHTML = `<div class="space-y-1.5">` + rows.map((row, r) => `
-                <div class="flex gap-1 sm:gap-1.5 justify-center">` + row.map((label, k) => {
-                    const isSpace = label === 'SPACE';
-                    const isWide = ['BKSP','TAB','CAPS','ENTER','SHIFT','CTRL'].includes(label);
-                    const isAccent = (r === 0 && k === 0) || label === 'ENTER';
-                    const bg = isAccent ? theme.accentBg : (isWide || ['WIN','ALT','FN'].includes(label) ? theme.modBg : theme.alphaBg);
-                    const fg = isAccent ? theme.accentText : (isWide || ['WIN','ALT','FN'].includes(label) ? theme.modText : theme.alphaText);
-                    const bd = isAccent ? theme.accentBorder : (isWide || ['WIN','ALT','FN'].includes(label) ? theme.modBorder : theme.alphaBorder);
-                    const w = isSpace ? 'w-32 sm:w-48' : (isWide ? 'w-11 sm:w-14' : 'w-6 sm:w-8');
-                    return `<button type="button" onclick="playSwitchSound(${isSpace})" class="keycap-btn ${w} h-6 sm:h-8 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold flex items-center justify-center" style="background:${bg};color:${fg};border:1px solid ${bd};box-shadow:0 3px 0 ${bd}">${label}</button>`;
-                }).join('') + `</div>
-            `).join('') + `</div>`;
+                const bg = isAccent ? theme.accentBg : (isMod ? theme.modBg : theme.alphaBg);
+                const fg = isAccent ? theme.accentText : (isMod ? theme.modText : theme.alphaText);
+                const bd = isAccent ? theme.accentBorder : (isMod ? theme.modBorder : theme.alphaBorder);
+
+                return `<button type="button" onclick="playSwitchSound(${isSpace})" class="keycap-btn rounded-md text-[8px] sm:text-[10px] font-mono font-semibold flex items-center justify-center" style="--u:${u};background:${bg};color:${fg};border:1px solid ${bd};box-shadow:0 3px 0 ${bd}">${label}</button>`;
+            };
+
+            const renderCluster = (rows) => `
+                <div class="space-y-1.5">
+                    ${rows.map(row => `
+                        <div class="kb-row">
+                            ${row.map(item => Array.isArray(item) ? makeKey(item[0], item[1], item[2]) : makeKey(item, 1)).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            if (lid === '60') {
+                // รวมทุกแถว = 15u เป๊ะ
+                const rows60 = [
+                    ['ESC','1','2','3','4','5','6','7','8','9','0','-','=',['BKSP',2]],
+                    [['TAB',1.5],'Q','W','E','R','T','Y','U','I','O','P','[',']',['\\',1.5]],
+                    [['CAPS',1.75],'A','S','D','F','G','H','J','K','L',';',"'",['ENTER',2.25]],
+                    [['SHIFT',2.25],'Z','X','C','V','B','N','M',',','.','/',['SHIFT',2.75]],
+                    [['CTRL',1.25],['WIN',1.25],['ALT',1.25],['SPACE',6.25],['ALT',1.25],['WIN',1.25],['FN',1.25],['CTRL',1.25]]
+                ];
+                document.getElementById('kb-keys-container').innerHTML = renderCluster(rows60);
+
+            } else if (lid === '65') {
+                // รวมทุกแถว = 16u เป๊ะ: แถว Shift ลงท้ายด้วย [SHIFT 1.75][↑ 1][PGDN 1] และแถวล่างลงท้ายด้วย [← 1][↓ 1][→ 1] ทำให้ ↑ อยู่เหนือ ↓ 100%
+                const rows65 = [
+                    ['ESC','1','2','3','4','5','6','7','8','9','0','-','=',['BKSP',2],'DEL'],
+                    [['TAB',1.5],'Q','W','E','R','T','Y','U','I','O','P','[',']',['\\',1.5],'HOME'],
+                    [['CAPS',1.75],'A','S','D','F','G','H','J','K','L',';',"'",['ENTER',2.25],'PGUP'],
+                    [['SHIFT',2.25],'Z','X','C','V','B','N','M',',','.','/',['SHIFT',1.75],'↑','PGDN'],
+                    [['CTRL',1.25],['WIN',1.25],['ALT',1.25],['SPACE',6.25],['ALT',1],['FN',1],['CTRL',1],'←','↓','→']
+                ];
+                document.getElementById('kb-keys-container').innerHTML = renderCluster(rows65);
+
+            } else if (lid === 'tkl') {
+                // โซนซ้าย 15u + โซนขวา 3u แยกอิสระ
+                const mainTKL = [
+                    ['ESC','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',['GAP',2]],
+                    ['~','1','2','3','4','5','6','7','8','9','0','-','=',['BKSP',2]],
+                    [['TAB',1.5],'Q','W','E','R','T','Y','U','I','O','P','[',']',['\\',1.5]],
+                    [['CAPS',1.75],'A','S','D','F','G','H','J','K','L',';',"'",['ENTER',2.25]],
+                    [['SHIFT',2.25],'Z','X','C','V','B','N','M',',','.','/',['SHIFT',2.75]],
+                    [['CTRL',1.25],['WIN',1.25],['ALT',1.25],['SPACE',6.25],['ALT',1.25],['WIN',1.25],['FN',1.25],['CTRL',1.25]]
+                ];
+
+                const navTKL = [
+                    ['PRTSC','SCRLK','PAUSE'],
+                    ['INS','HOME','PGUP'],
+                    ['DEL','END','PGDN'],
+                    [['GAP',1],['GAP',1],['GAP',1]],
+                    [['GAP',1],'↑',['GAP',1]],
+                    ['←','↓','→']
+                ];
+
+                document.getElementById('kb-keys-container').innerHTML = `
+                    <div class="flex gap-3 sm:gap-4 items-start">
+                        ${renderCluster(mainTKL)}
+                        ${renderCluster(navTKL)}
+                    </div>
+                `;
+
+            } else {
+                // 75% Layout: รวมทุกแถว = 16u เป๊ะ ทำให้ ↑ อยู่ตรงกลางเหนือ ↓ และเรียงตรงกับ DEL/HOME/PGUP/PGDN/END 100%
+                const rows75 = [
+                    ['ESC','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','PRTSC','DEL'],
+                    ['~','1','2','3','4','5','6','7','8','9','0','-','=',['BKSP',2],'HOME'],
+                    [['TAB',1.5],'Q','W','E','R','T','Y','U','I','O','P','[',']',['\\',1.5],'PGUP'],
+                    [['CAPS',1.75],'A','S','D','F','G','H','J','K','L',';',"'",['ENTER',2.25],'PGDN'],
+                    [['SHIFT',2.25],'Z','X','C','V','B','N','M',',','.','/',['SHIFT',1.75],'↑','END'],
+                    [['CTRL',1.25],['WIN',1.25],['ALT',1.25],['SPACE',6.25],['ALT',1],['FN',1],['CTRL',1],'←','↓','→']
+                ];
+                document.getElementById('kb-keys-container').innerHTML = renderCluster(rows75);
+            }
         }
 
         function renderSummary() {
